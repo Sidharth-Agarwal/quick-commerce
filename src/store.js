@@ -47,7 +47,11 @@ function read() {
   try {
     const raw = localStorage.getItem(KEY);
     const s = raw && JSON.parse(raw);
-    return s && s.v === 1 ? s : null;
+    if (!s || s.v !== 1) return null;
+    // State saved before a product was added to the catalog has no stock for it: start it at the catalog's numbers.
+    s.stock = s.stock || {};
+    PRODUCTS.forEach((p) => { if (!Array.isArray(s.stock[p.id])) s.stock[p.id] = p.stock.slice(); });
+    return s;
   } catch (e) { return null; }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: keep in memory */ } }
