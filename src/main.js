@@ -3,6 +3,7 @@ import { html, render, useState, useEffect, useRef } from '../vendor/preact-htm.
 import { CFG, BY_ID } from './data.js';
 import { tick, resetDemo, plural, unitCount } from './store.js';
 import { Nav, useNav, useStore, I } from './ui.js';
+import { useTheme, setTheme } from './theme.js';
 import { Home, Category, Product, Cart, Checkout, Track, Orders, Order, Invoice, Account, Favourites } from './customer.js';
 import { WhatsApp } from './whatsapp.js';
 import { StoreQueue, PickList, RiderHome, RiderEarnings } from './staff.js';
@@ -148,6 +149,7 @@ const VIEWS = [['customer', '/', 'Customer app'], ['whatsapp', '/whatsapp', 'Wha
 
 function DemoBar({ view, wide }) {
   const [armed, setArmed] = useState(false);
+  const th = useTheme(), other = th.now === 'dark' ? 'light' : 'dark';
   const timer = useRef(0);
   const list = VIEWS.filter((v) => wide || v[0] !== 'all');
   const reset = () => {
@@ -164,12 +166,13 @@ function DemoBar({ view, wide }) {
     <select aria-label="Demo view" value=${view} onChange=${(e) => { location.hash = VIEWS.find((v) => v[0] === e.target.value)[1]; }}>
       ${list.map(([id, , label]) => html`<option key=${id} value=${id}>${label}</option>`)}
     </select>
+    <button class="themebtn" aria-label=${'Switch to ' + other + ' theme'} title=${'Switch to ' + other + ' theme'} onClick=${() => setTheme(other)}><${I} n=${other === 'dark' ? 'moon' : 'sun'} s=${18} /></button>
     <button class="reset" onClick=${reset}>${armed ? 'Tap again to reset' : html`Reset<span class="wideonly"> demo</span>`}</button>
   </header>`;
 }
 
 const CUSTOMER_STEPS = [
-  'Add Royal Gala apples and a few other things from Home.',
+  'Add Royal Gala apples, milk and a few other things from Home.',
   'Open the cart, apply the FIRSTBEST coupon and pay. No money is taken.',
   'Watch the order live. The picker will ask to swap the apples.',
   'Open WhatsApp bot to see the same updates arrive as messages.',
@@ -184,12 +187,12 @@ const STAFF_STEPS = [
 ];
 function Guide({ title, steps, foot }) {
   return html`<aside class="guide" aria-label="How to try this demo">
-    <img src="assets/logo.png" alt=${CFG.brandFull} style="width:112px;height:112px;object-fit:contain;margin:-8px 0 -6px -8px" />
+    <img class="logochip" src="assets/logo.png" alt=${CFG.brandFull} style="width:104px;height:104px;object-fit:contain;padding:2px" />
     <p class="script">${CFG.tagline}</p>
     <h2 class="t16 b8">${title}</h2>
     <ol>${steps.map((t, i) => html`<li key=${i}><span>${t}</span></li>`)}</ol>
     <p class="t12 mute">${foot}</p>
-    <p class="t12 mute">Sample catalogue and prices. Photos: Fruits-360 dataset, CC BY-SA 4.0.</p>
+    <p class="t12 mute">Sample catalogue and prices. Fresh produce photos: Fruits-360 dataset, CC BY-SA 4.0. Packaged goods are illustrations with made-up brands.</p>
   </aside>`;
 }
 

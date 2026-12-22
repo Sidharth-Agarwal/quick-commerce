@@ -52,12 +52,13 @@ const P = {
   chart: 'M4 20V10M10 20V4M16 20v-8M21 20H3', tag: 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',
   scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6', nav: 'M12 3l7 18-7-4-7 4z',
   wallet: 'M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4zM4 7V5h12v2M16 13h2', send: 'M3 20l18-8L3 4l2.5 6.5L14 12l-8.5 1.5z',
-  map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+  map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+  sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8', moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
 };
 export function I({ n, s = 20, w = 2, fill }) {
   return html`<svg class="icon" aria-hidden="true" width=${s} height=${s} viewBox="0 0 24 24" fill=${fill || 'none'} stroke=${fill ? 'none' : 'currentColor'} stroke-width=${w} stroke-linecap="round" stroke-linejoin="round"><path d=${P[n]} /></svg>`;
 }
-export const Bolt = ({ s = 16 }) => html`<svg class="icon" aria-hidden="true" width=${Math.round(s * 0.78)} height=${s} viewBox="0 0 14 18" fill="#2F7417"><path d="M8.5 0L0 10h5.5L4.5 18 14 7H8z" /></svg>`;
+export const Bolt = ({ s = 16 }) => html`<svg class="icon" aria-hidden="true" width=${Math.round(s * 0.78)} height=${s} viewBox="0 0 14 18" style="fill:var(--leaf)"><path d="M8.5 0L0 10h5.5L4.5 18 14 7H8z" /></svg>`;
 
 /* ---------- photos, product cards, cart bar ---------- */
 export const Ph = ({ id, cls = '', style = '', label }) => html`<span class="ph ${cls}" role=${label ? 'img' : null} aria-label=${label || null} style="background-image:url(${photo(id)});${style}"></span>`;
@@ -88,9 +89,9 @@ export function ProductCard({ id, s }) {
       ${tag && html`<span class="tag ${tag[1]}">${tag[0]}</span>`}
       <div class="ctl"><${AddControl} id=${id} s=${s} /></div>
     </div>
-    <h3 class="clip"><${Link} to=${'/p/' + id} style="color:inherit">${p.name}<//></h3>
+    <h3><${Link} to=${'/p/' + id} style="color:inherit">${p.name}<//></h3>
     <p class="t12 mute">${packLine(s, id)}</p>
-    <p class="row base g6" style="margin-top:4px"><span class="t16 b8">${rupee(price)}</span>${mrp > price && html`<s class="t12">${rupee(mrp)}</s>`}</p>
+    <p class="price row base g6"><span class="t16 b8">${rupee(price)}</span>${mrp > price && html`<s class="t12">${rupee(mrp)}</s>`}</p>
   </article>`;
 }
 
@@ -99,7 +100,7 @@ export function CartDock({ s }) {
   if (!b.count) return null;
   return html`<div class="dock"><${Link} to="/cart" class="cartbar">
     <span class="row none">${b.lines.slice(0, 2).map((l) => html`<${Ph} key=${l.id} id=${l.id} />`)}</span>
-    <span class="col grow"><span class="t15 b8">${plural(b.count, 'item')} · ${rupee(b.itemTotal)}</span><span class="t12" style="color:#E6F0DF">${b.free ? 'Free delivery unlocked' : rupee(b.gap) + ' more for free delivery'}</span></span>
+    <span class="col grow"><span class="t15 b8">${plural(b.count, 'item')} · ${rupee(b.itemTotal)}</span><span class="t12" style="opacity:.86">${b.free ? 'Free delivery unlocked' : rupee(b.gap) + ' more for free delivery'}</span></span>
     <span class="row g4 t15 b8 none">View cart<${I} n="right" s=${16} w=${2.6} /></span>
   <//></div>`;
 }
@@ -117,7 +118,7 @@ export function TopBar({ title, back = '/', sub, right }) {
   </header>`;
 }
 
-export const Stars = ({ value, onPick }) => html`<div class="row" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => html`<button key=${n} role="radio" aria-checked=${value === n} aria-label=${plural(n, 'star')} style="width:38px;height:44px;display:flex;align-items:center;justify-content:center" onClick=${() => onPick(n)}><svg class="icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill=${n <= value ? '#1C2A36' : 'none'} stroke="#1C2A36" stroke-width="1.8" stroke-linejoin="round"><path d=${P.star} /></svg></button>`)}</div>`;
+export const Stars = ({ value, onPick }) => html`<div class="row" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => html`<button key=${n} role="radio" aria-checked=${value === n} aria-label=${plural(n, 'star')} style="width:38px;height:44px;display:flex;align-items:center;justify-content:center" onClick=${() => onPick(n)}><svg class="icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill=${n <= value ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d=${P.star} /></svg></button>`)}</div>`;
 
 /* ---------- the neighbourhood map, shared by tracking, the rider app and the admin board ---------- */
 const PTS = [[64, 124], [64, 222], [196, 222], [196, 312], [318, 312], [318, 340]];
@@ -135,7 +136,7 @@ export function MapView({ riders = [], h = 400, route = 0 }) {
   const pc = (x, y) => `left:${(x / 390) * 100}%;top:${(y / h) * 100}%`;
   return html`<div class="map" style="aspect-ratio:390/${h}">
     <svg viewBox="0 0 390 ${h}" width="100%" height="100%" aria-hidden="true">
-      <g fill="#E2E5E1">
+      <g style="fill:var(--map-block)">
         <rect x="212" y="76" width="44" height="38" rx="6" /><rect x="266" y="70" width="38" height="44" rx="6" /><rect x="336" y="82" width="44" height="32" rx="6" />
         <rect x="6" y="138" width="40" height="32" rx="6" /><rect x="6" y="178" width="40" height="34" rx="6" /><rect x="6" y="236" width="40" height="64" rx="6" />
         <rect x="86" y="140" width="38" height="30" rx="6" /><rect x="132" y="140" width="42" height="30" rx="6" /><rect x="86" y="178" width="56" height="28" rx="6" /><rect x="150" y="178" width="24" height="28" rx="6" />
@@ -143,21 +144,21 @@ export function MapView({ riders = [], h = 400, route = 0 }) {
         <rect x="216" y="238" width="36" height="24" rx="6" /><rect x="260" y="238" width="38" height="24" rx="6" /><rect x="216" y="270" width="82" height="24" rx="6" />
         <rect x="84" y="328" width="44" height="44" rx="6" /><rect x="138" y="328" width="40" height="44" rx="6" /><rect x="346" y="328" width="38" height="44" rx="6" />
       </g>
-      <rect x="212" y="136" width="90" height="76" rx="14" fill="#DCE8D0" />
-      <g fill="#B9D3A3"><circle cx="232" cy="158" r="9" /><circle cx="262" cy="186" r="11" /><circle cx="284" cy="156" r="8" /></g>
-      <ellipse cx="130" cy="267" rx="38" ry="20" fill="#D6E4EC" />
-      <g fill="none" stroke="#FFFFFF" stroke-linecap="round">
+      <rect x="212" y="136" width="90" height="76" rx="14" style="fill:var(--map-park)" />
+      <g style="fill:var(--map-tree)"><circle cx="232" cy="158" r="9" /><circle cx="262" cy="186" r="11" /><circle cx="284" cy="156" r="8" /></g>
+      <ellipse cx="130" cy="267" rx="38" ry="20" style="fill:var(--map-water)" />
+      <g fill="none" style="stroke:var(--map-road)" stroke-linecap="round">
         <path d="M64 -10V${h + 10}M196 -10V${h + 10}M318 -10V${h + 10}M-10 124H400M-10 222H400M-10 312H400M-10 392H400" stroke-width="18" />
         <path d="M-10 40C100 56 240 16 400 62" stroke-width="12" />
       </g>
-      <path d="M64 124V222H196V312H318V340" fill="none" stroke="#8A949B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9" />
-      <path d="M64 124V222H196V312H318V340" fill="none" stroke="#1C2A36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${(route * LEN).toFixed(1)} ${LEN + 20}" />
-      <circle cx="64" cy="124" r="6" fill="#1C2A36" />
+      <path d="M64 124V222H196V312H318V340" fill="none" style="stroke:var(--map-ghost)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9" />
+      <path d="M64 124V222H196V312H318V340" fill="none" style="stroke:var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${(route * LEN).toFixed(1)} ${LEN + 20}" />
+      <circle cx="64" cy="124" r="6" style="fill:var(--ink)" />
     </svg>
-    <img class="mk" src="assets/logo-mark.png" alt="Store" style="${pc(64, 84)};width:44px;height:44px;margin:-22px 0 0 -22px;padding:6px;object-fit:contain;background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(28,42,54,.2)" />
-    <span class="lbl" style="${pc(94, 84)};margin-top:-11px;background:#1C2A36;color:#fff">Main store</span>
-    <span class="mk" role="img" aria-label="Customer's home" style="${pc(318, 340)};width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:#1C2A36;box-shadow:0 0 0 3px #fff;color:#fff"><${I} n="home" s=${18} fill="#fff" /></span>
-    <span class="lbl" style="${pc(244, 340)};margin-top:-11px;background:#fff;box-shadow:0 1px 4px rgba(28,42,54,.2)">Home</span>
+    <img class="mk" src="assets/logo-mark.png" alt="Store" style="${pc(64, 84)};width:44px;height:44px;margin:-22px 0 0 -22px;padding:6px;object-fit:contain;background:var(--paper);border-radius:14px;box-shadow:0 2px 8px var(--shadow-s)" />
+    <span class="lbl" style="${pc(94, 84)};margin-top:-11px;background:var(--inv);color:var(--on-inv)">Main store</span>
+    <span class="mk" role="img" aria-label="Customer's home" style="${pc(318, 340)};width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:var(--inv);box-shadow:0 0 0 3px var(--paper);color:var(--on-inv)"><${I} n="home" s=${18} fill="currentColor" /></span>
+    <span class="lbl" style="${pc(244, 340)};margin-top:-11px;background:var(--paper);box-shadow:0 1px 4px var(--shadow-s)">Home</span>
     ${riders.map((r, i) => { const [x, y] = routePoint(r); return html`<div key=${i} class="mk rider" role="img" aria-label="Rider" style=${pc(x, y)}><${I} n="scooter" s=${24} /></div>`; })}
   </div>`;
 }

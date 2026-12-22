@@ -161,7 +161,7 @@ export function RiderHome({ s }) {
     </header>
     <main class="scroll hs">
       <div class="none" style="overflow:hidden"><div style="margin-top:-12%"><${MapView} h=${400} route=${v ? v.p : 0} riders=${mine ? [v.p] : []} /></div></div>
-      <section class="col g12 grow" style="margin-top:-28px;position:relative;background:#fff;border-radius:24px 24px 0 0;padding:18px 16px 18px;box-shadow:0 -6px 20px rgba(28,42,54,.1)">
+      <section class="col g12 grow" style="margin-top:-28px;position:relative;background:var(--paper);border-radius:24px 24px 0 0;padding:18px 16px 18px;box-shadow:0 -6px 20px var(--shadow-s)">
         ${!s.riderOnline && !mine && html`
           <div><h2 class="sec">You are offline</h2><p class="t14 mute">Go online to get delivery requests from ${CFG.store}.</p></div>
           <button class="btn big pri" onClick=${() => setRiderOnline(true)}>Go online</button>

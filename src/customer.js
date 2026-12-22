@@ -1,11 +1,12 @@
 // The customer app: browse, cart, checkout, live tracking, orders and account.
-import { html, useState } from '../vendor/preact-htm.js';
-import { CFG, CATS, DEPTS, BY_ID, BEST, REGULARS, photo } from './data.js';
+import { html, useState, useRef, useLayoutEffect } from '../vendor/preact-htm.js';
+import { CFG, CATS, DEPTS, BY_ID, BEST, TOP, REGULARS, photo, catsOf, deptOf } from './data.js';
 import {
   rupee, plural, fmtTime, fmtDay, priceOf, visible, avail, bill, payName, unitCount, findOrder, latestOrder, activeOrders, orderView,
   setQty, toggle, setCoupon, setTip, placeOrder, startNow, cancelOrder, rateOrder, reorder, answerSwap, reportIssue, resetDemo, inText,
 } from './store.js';
 import { Link, useNav, useNow, I, Bolt, Ph, AddControl, ProductCard, CartDock, TabBar, TopBar, Stars, MapView, packLine } from './ui.js';
+import { useTheme, setTheme } from './theme.js';
 
 const near = (a, b) => {
   if (Math.abs(a.length - b.length) > 1) return false;
@@ -18,24 +19,35 @@ const near = (a, b) => {
   return true;
 };
 const match = (p, term) => {
-  const hay = (p.name + ' ' + p.kw).toLowerCase();
-  return hay.includes(term) || (term.length >= 4 && hay.split(' ').some((w) => near(w.slice(0, term.length + 1), term)));
+  const hay = (p.name + ' ' + p.kw).toLowerCase(), words = hay.split(' ');
+  if (words.some((w) => w.startsWith(term))) return true;
+  return term.length >= 4 && (hay.includes(term) || words.some((w) => near(w.slice(0, term.length + 1), term)));
 };
-const Empty = ({ title, text, to, cta }) => html`<div class="col g10" style="margin:24px 16px;padding:28px 20px;border:1px solid var(--line);border-radius:16px;align-items:center;text-align:center;background:#fff">
+const Empty = ({ title, text, to, cta }) => html`<div class="col g10" style="margin:24px 16px;padding:28px 20px;border:1px solid var(--line);border-radius:16px;align-items:center;text-align:center;background:var(--paper)">
   <p class="t16 b7">${title}</p>${text && html`<p class="t14 mute">${text}</p>`}${to && html`<${Link} to=${to} class="btn pri">${cta}<//>`}
 </div>`;
 
 /* ---------- Home ---------- */
+const ALL = { id: 'all', label: 'All' };
+let lastDept = 'all';   // the tab the shopper was on, so coming back from a category lands on it again
 export function Home({ s }) {
-  const [q, setQ] = useState(''), [dept, setDept] = useState('fresh');
+  const [q, setQ] = useState(''), [dept, pick] = useState(lastDept);
+  const body = useRef(null);
+  const setDept = (d, tab) => {
+    lastDept = d; pick(d);
+    if (body.current) body.current.scrollTop = 0;
+    if (tab && tab.scrollIntoView) tab.scrollIntoView({ inline: 'center', block: 'nearest' });
+  };
   const now = useNow(1000);
   const term = q.trim().toLowerCase();
-  const results = term ? visible(s).filter((p) => match(p, term)) : [];
+  const shown = visible(s);
+  const results = term ? shown.filter((p) => match(p, term)) : [];
   const live = activeOrders(s)[0];
   const done = s.orders.find((o) => o.stage === 'delivered');
   const again = (done ? done.items.map((it) => it.was || it.id) : REGULARS).filter((id) => !s.hidden[id]);
-  const fresh = dept === 'fresh';
-  const deptName = (DEPTS.find((d) => d.id === dept) || DEPTS[0]).label;
+  const all = dept === 'all', d = DEPTS.find((x) => x.id === dept) || DEPTS[0];
+  const tiles = (list) => html`<div class="cats">${list.map((c) => html`<${Link} key=${c.id} to=${'/c/' + c.id}><${Ph} id=${'cat_' + c.id} /><span>${c.label}</span><//>`)}</div>`;
+  const rail = (ids) => html`<div class="rail hs">${ids.filter((id) => !s.hidden[id]).map((id) => html`<${ProductCard} key=${id} id=${id} s=${s} />`)}</div>`;
   return html`<div class="screen">
     <header class="col g10" style="flex:none;padding:10px 16px 8px">
       <div class="row g10">
@@ -46,46 +58,46 @@ export function Home({ s }) {
         </div>
         <${Link} to="/account" class="ib ring" aria-label="Your account"><${I} n="user" /><//>
       </div>
-      <label class="field"><${I} n="search" s=${18} w=${2.2} /><input type="search" aria-label="Search products" placeholder="Search aloo, seb or badam" value=${q} onInput=${(e) => { setQ(e.target.value); setDept('fresh'); }} /></label>
+      <label class="field"><${I} n="search" s=${18} w=${2.2} /><input type="search" aria-label="Search products" placeholder="Search milk, atta or biscuits" value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
     </header>
-    <nav class="tabs hs" aria-label="Departments">${DEPTS.map((d) => html`<button key=${d.id} class=${dept === d.id && !term ? 'on' : ''} aria-pressed=${dept === d.id} onClick=${() => { setDept(d.id); setQ(''); }}>${d.label}</button>`)}</nav>
-    <main class="scroll hs" style="gap:12px;padding:10px 0 16px">
+    <nav class="tabs hs" aria-label="Departments">${[ALL, ...DEPTS].map((x) => html`<button key=${x.id} class=${dept === x.id && !term ? 'on' : ''} aria-pressed=${dept === x.id && !term} data-dept=${x.id} onClick=${(e) => { setDept(x.id, e.currentTarget); setQ(''); }}>${x.label}</button>`)}</nav>
+    <main class="scroll hs" ref=${body} style="gap:12px;padding:10px 0 16px">
       ${s.paused && html`<p class="banner warn t13 b6">${CFG.store} has paused new orders for a few minutes. You can keep browsing.</p>`}
       ${live && html`<${Link} to=${'/track/' + live.id} class="banner">
-        <${I} n="scooter" s=${22} /><span class="grow col"><span class="t14 b8">${orderView(live, now).scheduled ? 'Scheduled for ' + live.slot : 'Arriving in ' + plural(orderView(live, now).eta, 'min', 'min')}</span><span class="t12" style="color:#D5DEE5">Order #${live.id} · ${orderView(live, now).label}</span></span>
+        <${I} n="scooter" s=${22} /><span class="grow col"><span class="t14 b8">${orderView(live, now).scheduled ? 'Scheduled for ' + live.slot : 'Arriving in ' + plural(orderView(live, now).eta, 'min', 'min')}</span><span class="t12" style="color:var(--on-inv2)">Order #${live.id} · ${orderView(live, now).label}</span></span>
         <span class="row g4 t13 b7">Track<${I} n="right" s=${14} w=${2.6} /></span>
       <//>`}
-      ${!fresh && html`<section class="col g8" style="margin:16px 16px 0;padding:24px 20px;border:1px solid var(--line);border-radius:16px;align-items:flex-start">
-        <h2 class="sec">${deptName} opens here soon</h2>
-        <p class="t14 mute">We are stocking this department at ${CFG.store}. Say the word and we will tell you the day it opens.</p>
-        <button class="btn ${s.soon[dept] ? 'dark' : 'ink'}" style="margin-top:6px" aria-pressed=${!!s.soon[dept]} onClick=${() => toggle('soon', dept)}>${s.soon[dept] ? 'We will let you know' : 'Notify me'}</button>
-      </section>`}
-      ${fresh && term && html`<section class="col g8" style="padding:0 16px">
+      ${term && html`<section class="col g8" style="padding:0 16px">
         <div><h2 class="sec">Results for "${q.trim()}"</h2><p class="t13 mute">${plural(results.length, 'product')} at ${CFG.store}</p></div>
         ${results.length ? html`<div class="pgrid" style="padding-top:4px">${results.map((p) => html`<${ProductCard} key=${p.id} id=${p.id} s=${s} />`)}</div>`
           : html`<p class="t14 mute" style="padding:16px;border:1px solid var(--line);border-radius:14px">Nothing matches that yet. We have noted the search so the store knows what you are looking for.</p>`}
       </section>`}
-      ${fresh && !term && html`
-        <${Link} to="/c/veg" class="hero none" style="background-image:url(${photo('hero')})">
-          <span class="script">${CFG.tagline}</span>
-          <span class="t15 b7" style="max-width:150px">Fresh picks at your door in minutes</span>
-        <//>
-        <section class="col g8 none">
-          <div class="row between g12" style="padding:0 16px;min-height:40px">
-            <div><h1 class="sec row g6"><img src="assets/logo-mark.png" alt="" style="width:22px;height:18px;object-fit:contain" />Today's best</h1><p class="t13 mute">Hand-picked this morning at ${CFG.store}</p></div>
-            <${Link} to="/c/veg" class="t13 b7 row" style="min-height:44px">See all<//>
-          </div>
-          <div class="rail hs">${BEST.filter((id) => !s.hidden[id]).map((id) => html`<${ProductCard} key=${id} id=${id} s=${s} />`)}</div>
-        </section>
-        <section class="col g8 none" style="padding:0 16px">
-          <h2 class="sec">Shop by category</h2>
-          <div class="cats">${CATS.map((c) => html`<${Link} key=${c.id} to=${'/c/' + c.id}><${Ph} id=${'cat_' + c.id} /><span>${c.label}</span><//>`)}</div>
-        </section>
-        ${again.length > 0 && html`<section class="col g8 none" style="margin-top:6px">
-          <div style="padding:0 16px"><h2 class="sec">Buy again</h2><p class="t13 mute">From your last order, one tap away</p></div>
-          <div class="rail hs">${again.map((id) => html`<${ProductCard} key=${id} id=${id} s=${s} />`)}</div>
-        </section>`}
-      `}
+      ${!term && (all || dept === 'fresh') && html`<${Link} to="/c/veg" class="hero keeplight none" style="background-image:url(${photo('hero')})">
+        <span class="script">${CFG.tagline}</span>
+        <span class="t15 b7" style="max-width:150px">Fresh picks at your door in minutes</span>
+      <//>`}
+      ${!term && html`<section class="col g8 none">
+        <div style="padding:0 16px">${all
+          ? html`<h1 class="sec row g6"><img src="assets/logo-mark.png" alt="" style="width:22px;height:18px;object-fit:contain" />Today's best</h1><p class="t13 mute">Hand-picked this morning at ${CFG.store}</p>`
+          : html`<h1 class="sec">Popular in ${d.label}</h1><p class="t13 mute">What ${CFG.store} sells most</p>`}</div>
+        ${rail(all ? BEST : TOP[dept] || [])}
+      </section>`}
+      ${!term && all && DEPTS.map((x) => html`<section key=${x.id} class="dept">
+        <div class="seehead"><h2 class="sec">${x.label}</h2><button aria-label=${'See all of ' + x.label} onClick=${(e) => setDept(x.id, e.currentTarget.closest('.screen').querySelector('[data-dept="' + x.id + '"]'))}>See all</button></div>
+        ${tiles(catsOf(x.id))}
+      </section>`)}
+      ${!term && !all && html`<section class="dept"><h2 class="sec">Shop by category</h2>${tiles(catsOf(dept))}</section>`}
+      ${!term && !all && catsOf(dept).slice(0, 5).map((c) => {
+        const ids = shown.filter((p) => p.cats.includes(c.id)).slice(0, 8).map((p) => p.id);
+        return ids.length ? html`<section key=${c.id} class="col none">
+          <div class="seehead" style="padding:0 16px"><h2 class="sec">${c.label}</h2><${Link} to=${'/c/' + c.id} aria-label=${'See all ' + c.label}>See all<//></div>
+          ${rail(ids)}
+        </section>` : null;
+      })}
+      ${!term && all && again.length > 0 && html`<section class="col g8 none" style="margin-top:6px">
+        <div style="padding:0 16px"><h2 class="sec">Buy again</h2><p class="t13 mute">From your last order, one tap away</p></div>
+        ${rail(again)}
+      </section>`}
     </main>
     <${CartDock} s=${s} /><${TabBar} on="home" />
   </div>`;
@@ -96,6 +108,14 @@ const SORTS = ['Popular', 'Price: low to high', 'Biggest saving'];
 export function Category({ s, cat }) {
   const [sort, setSort] = useState(0), [offer, setOffer] = useState(false), [under, setUnder] = useState(false);
   const c = CATS.find((x) => x.id === cat) || CATS[0];
+  const sibs = catsOf(c.dept);
+  const rail = useRef(null), tabs = useRef(null);
+  useLayoutEffect(() => {
+    const box = rail.current, on = box && box.querySelector('.on');
+    if (on) box.scrollTop = on.offsetTop - box.offsetTop - (box.clientHeight - on.offsetHeight) / 2;
+    const row = tabs.current, tab = row && row.querySelector('.on');
+    if (tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  }, [c.id]);
   const inCat = visible(s).filter((p) => p.cats.includes(c.id));
   const off = (p) => { const pr = priceOf(s, p.id), m = Math.max(p.mrp, pr); return (m - pr) / m; };
   let list = inCat.filter((p) => (!offer || off(p) >= 0.15) && (!under || priceOf(s, p.id) < 50));
@@ -103,8 +123,9 @@ export function Category({ s, cat }) {
   if (sort === 2) list = [...list].sort((a, b) => off(b) - off(a));
   return html`<div class="screen">
     <${TopBar} title=${c.label} sub=${html`<span class="row g4"><${Bolt} s=${13} />${plural(inCat.length, 'product')} · ${CFG.eta} min delivery</span>`} />
+    <nav class="tabs hs" aria-label="Departments" ref=${tabs}>${DEPTS.map((x) => html`<${Link} key=${x.id} to=${'/c/' + catsOf(x.id)[0].id} class=${x.id === c.dept ? 'on' : ''} aria-current=${x.id === c.dept ? 'true' : null}>${x.label}<//>`)}</nav>
     <div class="row grow" style="align-items:stretch;min-height:0">
-      <nav class="catrail hs" aria-label="Categories">${CATS.map((x) => html`<${Link} key=${x.id} to=${'/c/' + x.id} class=${x.id === c.id ? 'on' : ''} aria-current=${x.id === c.id ? 'page' : null}><${Ph} id=${'cat_' + x.id} /><span>${x.label}</span><//>`)}</nav>
+      <nav class="catrail hs" aria-label="Categories" ref=${rail}>${sibs.map((x) => html`<${Link} key=${x.id} to=${'/c/' + x.id} class=${x.id === c.id ? 'on' : ''} aria-current=${x.id === c.id ? 'page' : null}><${Ph} id=${'cat_' + x.id} /><span>${x.label}</span><//>`)}</nav>
       <main class="scroll hs" style="gap:12px;padding:8px 12px 20px">
         <div class="row g8 hs none" style="overflow-x:auto">
           <button class="chip" onClick=${() => setSort((sort + 1) % 3)}><${I} n="sort" s=${14} />${SORTS[sort]}</button>
@@ -122,6 +143,7 @@ export function Category({ s, cat }) {
 /* ---------- Product ---------- */
 export function Product({ s, id }) {
   const p = BY_ID[id];
+  const food = p && deptOf(p) !== 'home';
   const [shot, setShot] = useState(0);
   if (!p || s.hidden[id]) return html`<div class="screen"><${TopBar} title="Product" /><${Empty} title="This product is not available right now" to="/" cta="Back to home" /></div>`;
   const shots = p.shots || [id], a = avail(s, id), price = priceOf(s, id), mrp = Math.max(p.mrp, price), qty = s.cart[id] || 0, b = bill(s);
@@ -131,17 +153,17 @@ export function Product({ s, id }) {
   return html`<div class="screen">
     <main class="scroll hs">
       <div class="col none" style="position:relative;padding:58px 16px 0;align-items:center;gap:10px">
-        <${Ph} id=${shots[shot]} label=${p.name} style="width:252px;height:232px;background-size:contain;${a.out ? 'opacity:.5' : ''}" />
+        <div class="pshot"><${Ph} id=${shots[shot]} label=${p.name} style="width:252px;height:232px;background-size:contain;${a.out ? 'opacity:.5' : ''}" /></div>
         ${shots.length > 1 && html`<div class="row g8">${shots.map((sh, i) => html`<button key=${sh} aria-pressed=${i === shot} aria-label=${'Photo ' + (i + 1) + ' of ' + shots.length} onClick=${() => setShot(i)} class="ph" style="width:48px;height:48px;border-radius:10px;border:${i === shot ? '2px solid var(--ink)' : '1px solid var(--line)'};background-image:url(${photo(sh)})"></button>`)}</div>`}
         <div class="row g8" style="position:absolute;left:6px;right:12px;top:8px">
           <${Link} to=${'/c/' + cat.id} class="ib" aria-label=${'Back to ' + cat.label}><${I} n="back" w=${2.4} /><//>
           <span class="grow"></span>
-          <button class="ib ring" aria-label="Save to favourites" aria-pressed=${!!s.fav[id]} onClick=${() => toggle('fav', id)} style=${s.fav[id] ? 'color:var(--brick)' : ''}><${I} n="heart" s=${19} fill=${s.fav[id] ? '#A8433A' : null} /></button>
+          <button class="ib ring" aria-label="Save to favourites" aria-pressed=${!!s.fav[id]} onClick=${() => toggle('fav', id)} style=${s.fav[id] ? 'color:var(--brick)' : ''}><${I} n="heart" s=${19} fill=${s.fav[id] ? 'currentColor' : null} /></button>
         </div>
       </div>
       <div class="col g12 none" style="padding:14px 16px 20px">
         <div>
-          <p class="row g6" style="margin-bottom:6px"><span class="pill"><${Bolt} s=${13} />${CFG.eta} min</span>${a.out ? html`<span class="pill solid">Sold out</span>` : a.low ? html`<span class="pill dark">Only ${a.n} left</span>` : null}</p>
+          <p class="row g6" style="margin-bottom:6px">${food && html`<span class="veg ${p.veg === false ? 'non' : ''}" role="img" aria-label=${p.veg === false ? 'Contains egg' : 'Vegetarian'}></span>`}<span class="pill"><${Bolt} s=${13} />${CFG.eta} min</span>${a.out ? html`<span class="pill solid">Sold out</span>` : a.low ? html`<span class="pill dark">Only ${a.n} left</span>` : null}</p>
           <h1 class="t22 b8" style="letter-spacing:-.01em">${p.name}</h1>
           <p class="t14 mute">${p.about}</p>
         </div>
@@ -153,9 +175,10 @@ export function Product({ s, id }) {
           <div class="kv"><dt>Pack size</dt><dd>${p.pack}</dd></div>
           <div class="kv"><dt>Shelf life</dt><dd>${p.life}</dd></div>
           <div class="kv"><dt>Storage</dt><dd>${p.keep}</dd></div>
-          <div class="kv"><dt>Country of origin</dt><dd>India</dd></div>
-          <div class="kv"><dt>Packed by</dt><dd>[PACKER NAME AND ADDRESS]</dd></div>
-          <div class="kv"><dt>FSSAI licence</dt><dd>[YOUR FSSAI NUMBER]</dd></div>
+          ${p.brand && html`<div class="kv"><dt>Brand</dt><dd>${p.brand}, sample brand</dd></div>`}
+          <div class="kv"><dt>Country of origin</dt><dd>${p.origin || 'India'}</dd></div>
+          <div class="kv"><dt>${p.brand ? 'Made by' : 'Packed by'}</dt><dd>${p.brand ? '[MAKER NAME AND ADDRESS]' : '[PACKER NAME AND ADDRESS]'}</dd></div>
+          ${food && html`<div class="kv"><dt>FSSAI licence</dt><dd>[YOUR FSSAI NUMBER]</dd></div>`}
         </dl>
         ${related.length > 0 && html`<section class="col g8">
           <h2 class="sec">More from ${cat.label.toLowerCase()}</h2>
@@ -168,7 +191,7 @@ export function Product({ s, id }) {
       ${a.out ? html`<button class="btn big ink grow" aria-pressed=${!!s.notify[id]} onClick=${() => toggle('notify', id)}>${s.notify[id] ? 'We will alert you when it is back' : 'Notify me when it is back'}</button>`
         : !qty ? html`<button class="btn big pri grow" onClick=${() => setQty(id, 1)}>Add to cart · ${rupee(price)}</button>`
         : html`<div class="stepper lite none" style="width:124px;height:52px;border-radius:14px"><button style="width:44px;height:49px;font-size:22px" aria-label="Remove one" onClick=${() => setQty(id, qty - 1)}>−</button><span class="t16">${qty}</span><button style="width:44px;height:49px;font-size:22px" aria-label="Add one more" disabled=${qty >= a.max} onClick=${() => setQty(id, qty + 1)}>+</button></div>
-          <${Link} to="/cart" class="btn big pri grow" style="justify-content:space-between;padding:0 16px"><span class="col" style="align-items:flex-start"><span class="t12 b5" style="color:#E6F0DF">${plural(b.count, 'item')}</span><span class="t16 b8">${rupee(b.itemTotal)}</span></span><span class="row g4">View cart<${I} n="right" s=${16} w=${2.6} /></span><//>`}
+          <${Link} to="/cart" class="btn big pri grow" style="justify-content:space-between;padding:0 16px"><span class="col" style="align-items:flex-start"><span class="t12 b5" style="opacity:.86">${plural(b.count, 'item')}</span><span class="t16 b8">${rupee(b.itemTotal)}</span></span><span class="row g4">View cart<${I} n="right" s=${16} w=${2.6} /></span><//>`}
     </footer>
   </div>`;
 }
@@ -342,12 +365,12 @@ export function Track({ s, id }) {
       <div class="none" style="position:relative">
         <${MapView} h=${400} route=${v.p} riders=${st === 'assigned' || st === 'out' ? [v.p] : []} />
         <div class="row g8" style="position:absolute;left:12px;right:12px;top:10px">
-          <${Link} to="/" class="ib none" style="background:#fff;box-shadow:0 2px 8px rgba(28,42,54,.16)" aria-label="Back to home"><${I} n="back" w=${2.4} /><//>
-          <p class="grow row center t14 b7 nowrap" style="height:44px;border-radius:22px;background:#fff;box-shadow:0 2px 8px rgba(28,42,54,.16)">Order #${o.id}</p>
-          <${Link} to="/whatsapp" class="row center t14 b7 none" style="height:44px;padding:0 14px;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(28,42,54,.16)">Help<//>
+          <${Link} to="/" class="ib none" style="background:var(--paper);box-shadow:0 2px 8px var(--shadow-s)" aria-label="Back to home"><${I} n="back" w=${2.4} /><//>
+          <p class="grow row center t14 b7 nowrap" style="height:44px;border-radius:22px;background:var(--paper);box-shadow:0 2px 8px var(--shadow-s)">Order #${o.id}</p>
+          <${Link} to="/whatsapp" class="row center t14 b7 none" style="height:44px;padding:0 14px;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 2px 8px var(--shadow-s)">Help<//>
         </div>
       </div>
-      <section class="col g10 grow" style="margin-top:-28px;position:relative;background:#fff;border-radius:24px 24px 0 0;padding:8px 16px 16px;box-shadow:0 -6px 20px rgba(28,42,54,.1)">
+      <section class="col g10 grow" style="margin-top:-28px;position:relative;background:var(--paper);border-radius:24px 24px 0 0;padding:8px 16px 16px;box-shadow:0 -6px 20px var(--shadow-s)">
         <span aria-hidden="true" style="align-self:center;width:36px;height:4px;border-radius:2px;background:var(--line2)"></span>
         <div class="row end between g12">
           <div class="grow">
@@ -461,7 +484,7 @@ export function Invoice({ s, id }) {
   const o = findOrder(s, id);
   if (!o) return html`<div class="screen"><${TopBar} title="Invoice" back="/orders" /><${Empty} title="We could not find that invoice" to="/orders" cta="Your orders" /></div>`;
   const items = o.items.filter((it) => !it.missing);
-  return html`<div class="screen">
+  return html`<div class="screen keeplight">
     <div class="noprint"><${TopBar} title="GST invoice, sample" back=${'/order/' + o.id} right=${html`<button class="btn sm" onClick=${() => window.print()}>Print</button>`} /></div>
     <main class="scroll hs" style="padding:16px;gap:12px">
       <div class="row between top g12 none">
@@ -486,8 +509,9 @@ export function Invoice({ s, id }) {
 }
 
 /* ---------- Account and favourites ---------- */
+const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match device']];
 export function Account({ s }) {
-  const [ask, setAsk] = useState(false), nav = useNav();
+  const [ask, setAsk] = useState(false), nav = useNav(), th = useTheme();
   const favs = Object.keys(s.fav).filter((id) => BY_ID[id] && !s.hidden[id]);
   const Row = ({ to, icon, label, sub }) => html`<${Link} to=${to} class="row g12" style="min-height:56px;color:var(--ink)"><span class="row center none" style="width:40px;height:40px;border-radius:12px;background:var(--mist)"><${I} n=${icon} /></span><span class="grow col"><span class="t14 b7">${label}</span>${sub && html`<span class="t12 mute">${sub}</span>`}</span><span class="mute"><${I} n="right" s=${16} /></span><//>`;
   return html`<div class="screen mist">
@@ -500,9 +524,13 @@ export function Account({ s }) {
         <div class="rule"></div><${Row} to="/whatsapp" icon="chat" label="Help on WhatsApp" sub="Track, reorder or reach a person" />
       </section>
       <section class="card col g10 none">
+        <div><h2 class="t15 b8">Appearance</h2><p class="t13 mute">${th.pref === 'system' ? 'Following this device: ' + th.now + ' right now' : th.now === 'dark' ? 'Dark theme is on' : 'Light theme is on'}</p></div>
+        <div class="seg tall" role="group" aria-label="Theme">${THEMES.map(([v, label]) => html`<button key=${v} class=${th.pref === v ? 'on' : ''} aria-pressed=${th.pref === v} onClick=${() => setTheme(v)}>${label}</button>`)}</div>
+      </section>
+      <section class="card col g10 none">
         <h2 class="t15 b8">About this prototype</h2>
         <p class="t13 mute">This is a demo of the ${CFG.brand} quick commerce app. Nothing is live: orders, payments, riders and messages are all simulated, and the catalogue and prices are sample data.</p>
-        <p class="t12 mute">Product photos are composed from the Fruits-360 dataset by Mihai Oltean, CC BY-SA 4.0.${CFG.preparedBy ? ' Prepared by ' + CFG.preparedBy + '.' : ''}</p>
+        <p class="t12 mute">Fresh produce photos are composed from the Fruits-360 dataset by Mihai Oltean, CC BY-SA 4.0. Packaged goods are illustrations with made-up brand names.${CFG.preparedBy ? ' Prepared by ' + CFG.preparedBy + '.' : ''}</p>
         <button class="btn" onClick=${() => setAsk(true)}>Reset the demo</button>
       </section>
     </main>

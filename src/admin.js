@@ -1,6 +1,6 @@
 // The admin panel: live orders, inventory, catalogue and pricing, coupons and sales.
 import { html, useState } from '../vendor/preact-htm.js';
-import { CFG, CATS, PRODUCTS, BY_ID, HISTORY } from './data.js';
+import { CFG, CATS, DEPTS, PRODUCTS, BY_ID, HISTORY, AISLES } from './data.js';
 import {
   rupee, plural, fmtTime, fmtDay, priceOf, activeOrders, orderView, unitCount, payName, findOrder, inText, startOfDay,
   cancelOrder, toggleHidden, inward, writeOff, setPrice, saveCoupon, toggleCoupon, removeCoupon,
@@ -23,7 +23,7 @@ export function Admin({ path }) {
       <nav aria-label="Admin sections">${PAGES.map(([id, label, icon]) => html`<a key=${id} href=${'#/admin/' + id} class=${tab === id ? 'on' : ''} aria-current=${tab === id ? 'page' : null}>
         <${I} n=${icon} s=${19} /><span class="grow">${label}</span>${id === 'orders' && open > 0 && html`<span class="pill dark">${open}</span>`}
       </a>`)}</nav>
-      <div class="foot col g4" style="margin-top:auto"><p class="t13 b7">Store manager</p><p class="t12 mute">Demo sign-in. The live panel gives each person their own role and permissions.</p><p class="t12 mute">Photos: Fruits-360 dataset, CC BY-SA 4.0.</p></div>
+      <div class="foot col g4" style="margin-top:auto"><p class="t13 b7">Store manager</p><p class="t12 mute">Demo sign-in. The live panel gives each person their own role and permissions.</p><p class="t12 mute">Fresh produce photos: Fruits-360 dataset, CC BY-SA 4.0. Packaged goods are illustrations with made-up brands.</p></div>
     </aside>
     <main class="amain" key=${tab}>
       ${tab === 'inventory' ? html`<${Inventory} s=${s} />` : tab === 'catalogue' ? html`<${Catalogue} s=${s} />` : tab === 'coupons' ? html`<${Coupons} s=${s} />` : tab === 'sales' ? html`<${Sales} s=${s} />` : html`<${OrdersPage} s=${s} />`}
@@ -117,7 +117,6 @@ function OrdersPage({ s }) {
 }
 
 /* ---------- Inventory ---------- */
-const AISLES = { A: 'Vegetables', B: 'Fruits', C: 'Berries and grapes', D: 'Exotics', E: 'Dry fruits and nuts' };
 
 function Inventory({ s }) {
   const [st, setSt] = useState(0), [filter, setFilter] = useState('all'), [q, setQ] = useState(''), [sel, setSel] = useState('apple'), [view, setView] = useState('table');
@@ -127,7 +126,7 @@ function Inventory({ s }) {
   const term = q.trim().toLowerCase();
   const list = PRODUCTS.filter((p) => (filter === 'all' || (filter === 'soon' ? soon(p) : state(p) === filter)) && (!term || (p.name + ' ' + p.kw + ' ' + p.shelf).toLowerCase().includes(term)));
   const p = BY_ID[sel], pn = s.stock[sel][st], ps = state(p);
-  const tiles = [['all', 'All products', PRODUCTS.length, 'In the Fresh department'], ['low', 'Below reorder level', count('low'), 'Order these today'], ['out', 'Out of stock', count('out'), 'Hidden from buying'], ['soon', 'Expiring in 2 days', count('soon'), 'Sell first or mark down']];
+  const tiles = [['all', 'All products', PRODUCTS.length, 'Across ' + DEPTS.length + ' departments'], ['low', 'Below reorder level', count('low'), 'Order these today'], ['out', 'Out of stock', count('out'), 'Hidden from buying'], ['soon', 'Expiring in 2 days', count('soon'), 'Sell first or mark down']];
   const badge = (x) => { const k = state(x); return k === 'out' ? html`<span class="pill solid">Out of stock</span>` : k === 'low' ? html`<span class="pill warn">Reorder</span>` : html`<span class="pill">Healthy</span>`; };
   return html`
     <${Head} title="Inventory" sub="Live stock in three stores. The customer app in this demo shops from Main store.">
@@ -137,7 +136,7 @@ function Inventory({ s }) {
     <div class="split">
       <div class="main col g12">
         <div class="row g10 wrap">
-          <label class="field grow" style="background:#fff;border:1px solid var(--line);min-width:200px"><${I} n="search" s=${18} /><input type="search" aria-label="Search products" placeholder="Search by name, Hindi name or shelf" value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
+          <label class="field grow" style="background:var(--paper);border:1px solid var(--line);min-width:200px"><${I} n="search" s=${18} /><input type="search" aria-label="Search products" placeholder="Search by name, Hindi name or shelf" value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
           <div class="seg" role="radiogroup" aria-label="View">${[['table', 'Table'], ['map', 'Shelf map']].map(([id, label]) => html`<button key=${id} role="radio" aria-checked=${view === id} class=${view === id ? 'on' : ''} onClick=${() => setView(id)}>${label}</button>`)}</div>
         </div>
         ${view === 'table' && html`<div class="panel" style="padding:4px 4px 6px;overflow-x:auto">
@@ -219,7 +218,7 @@ function Catalogue({ s }) {
   const live = PRODUCTS.filter((p) => !s.hidden[p.id]).length;
   return html`
     <${Head} title="Catalogue and pricing" sub=${live + ' of ' + PRODUCTS.length + ' products are on sale. A price change shows in the customer app at once.'}>
-      <label class="field" style="background:#fff;border:1px solid var(--line);width:280px;max-width:100%"><${I} n="search" s=${18} /><input type="search" aria-label="Search the catalogue" placeholder="Search the catalogue" value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
+      <label class="field" style="background:var(--paper);border:1px solid var(--line);width:280px;max-width:100%"><${I} n="search" s=${18} /><input type="search" aria-label="Search the catalogue" placeholder="Search the catalogue" value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
     <//>
     <div class="row g8 hs" style="overflow-x:auto;flex:none" role="radiogroup" aria-label="Category">
       ${[{ id: 'all', label: 'All categories' }, ...CATS].map((c) => html`<button key=${c.id} role="radio" aria-checked=${cat === c.id} class="chip ${cat === c.id ? 'on' : ''}" onClick=${() => setCat(c.id)}>${c.label}</button>`)}
@@ -369,7 +368,7 @@ function Sales({ s }) {
   const peak = hours.reduce((best, x, i) => (x.value > hours[best].value ? i : best), 0);
   const bestDay = days.reduce((best, x, i) => (x.value > days[best].value ? i : best), 0);
   return html`
-    <${Head} title="Sales" sub=${CFG.store + ' · today, ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}><span class="pill" style="background:#fff;border:1px solid var(--line)">Sample history plus the orders placed in this demo</span><//>
+    <${Head} title="Sales" sub=${CFG.store + ' · today, ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}><span class="pill" style="background:var(--paper);border:1px solid var(--line)">Sample history plus the orders placed in this demo</span><//>
     <div class="kpis">
       <div class="kpi"><span class="t13 mute">Orders today</span><b>${orders.toLocaleString('en-IN')}</b><span class="t12 mute">${plural(live.length, 'order')} from this demo</span></div>
       <div class="kpi"><span class="t13 mute">Revenue today</span><b>${rupee(revenue)}</b><span class="t12 mute">${rupee(liveRevenue)} from this demo</span></div>

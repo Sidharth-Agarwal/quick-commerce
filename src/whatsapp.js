@@ -93,12 +93,12 @@ export function WhatsApp({ s }) {
   return html`<div class="screen mist">
     <header class="bar">
       <${Link} to="/" class="ib" aria-label="Back to the app"><${I} n="back" w=${2.4} /><//>
-      <img src="assets/logo-mark.png" alt="" style="flex:none;width:40px;height:40px;object-fit:contain;border:1px solid var(--line);border-radius:50%;padding:6px;background:#fff" />
+      <img src="assets/logo-mark.png" alt="" style="flex:none;width:40px;height:40px;object-fit:contain;border:1px solid var(--line);border-radius:50%;padding:6px;background:var(--paper)" />
       <div class="grow" style="margin-left:6px"><h1 class="clip" style="font-size:16px;line-height:20px">${CFG.brand}</h1><p class="t12 mute clip">Order updates on WhatsApp</p></div>
       <span class="pill dark none">Simulated</span>
     </header>
     <div class="chat hs" ref=${box} role="log" aria-label="Messages">
-      <p class="t12 mute mid none" style="align-self:center;max-width:290px;background:#fff;border-radius:10px;padding:6px 10px">A simulated chat for this demo. In the live product these messages go out through the WhatsApp Business API.</p>
+      <p class="t12 mute mid none" style="align-self:center;max-width:290px;background:var(--paper);border-radius:10px;padding:6px 10px">A simulated chat for this demo. In the live product these messages go out through the WhatsApp Business API.</p>
       ${shown.map((m) => html`<${Bubble} key=${m.id} m=${m} s=${s} />`)}
       ${typing && html`<div class="bub" role="status" aria-label="Typing"><span class="typing"><i></i><i></i><i></i></span></div>`}
     </div>
@@ -106,8 +106,8 @@ export function WhatsApp({ s }) {
       ${QUICK.map((q) => html`<button key=${q} class="chip" onClick=${() => send(q)}>${q}</button>`)}
     </div>
     <form class="row g8 none" style="padding:4px 12px 12px" onSubmit=${(e) => { e.preventDefault(); send(); }}>
-      <label class="field grow" style="background:#fff;border:1px solid var(--line2)"><input type="text" aria-label="Message" placeholder="Type a message" autocomplete="off" value=${text} onInput=${(e) => setText(e.target.value)} /></label>
-      <button type="submit" class="ib none" style="background:var(--ink);color:#fff" aria-label="Send"><${I} n="send" s=${18} fill="#fff" /></button>
+      <label class="field grow" style="background:var(--paper);border:1px solid var(--line2)"><input type="text" aria-label="Message" placeholder="Type a message" autocomplete="off" value=${text} onInput=${(e) => setText(e.target.value)} /></label>
+      <button type="submit" class="ib none" style="background:var(--inv);color:var(--on-inv)" aria-label="Send"><${I} n="send" s=${18} fill="currentColor" /></button>
     </form>
   </div>`;
 }

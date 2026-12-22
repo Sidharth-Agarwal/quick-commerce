@@ -18,6 +18,22 @@ demo guide.
 They are stand-ins. Replace them with the store's own product photography before launch
 and this credit is no longer needed.
 
+## Pack shots of packaged goods
+
+The pictures of biscuits, drinks, staples, home care and other packaged products are
+illustrations drawn for this demo. Every brand name on them (Bakeleaf, Crispora, Chowk,
+Kovo, Jhatpat, Tok, Bagaan, Jharna, Zor, Subah, Kaapiwala, Taakat, Shwet, Barfeela,
+Coop Fresh, Khaliyan, Chhaunk, Jhilmil, Komal, Muskaan) is invented. None is a real
+product, and any likeness to a real brand is unintended. Replace them with real product
+photos before launch.
+
+A few of these illustrations place a Fruits-360 fruit or nut cut-out on the pack (the
+juice cartons, for example). Those images, and the category tiles built from them, carry
+the same CC BY-SA 4.0 licence and credit as the photos above.
+
+The lettering on the packs is set in open-licensed typefaces: DM Sans, Bitter, Poppins,
+Montserrat, Anton, Archivo Black and Lora, all under the SIL Open Font License 1.1.
+
 ## Code libraries
 
 | Library | Where | Licence |
